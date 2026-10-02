@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This App Does
 
-CbrfApp displays daily foreign exchange rates from the Central Bank of Russia (CBRF). It fetches public XML feeds (no API key), caches rates in Room, and shows them in a Compose UI and three Glance home screen widgets (Small 1×2, Medium 1×3, Large 2×3).
+CbrfApp displays daily foreign exchange rates from the Central Bank of Russia (CBRF). It fetches public XML feeds (no API key), caches rates in Room, and shows them in a Compose UI and a Glance home screen widget (up to 4 currencies, laid out to fit its size; default 3×2).
 
 ## Build Commands
 
@@ -21,7 +21,7 @@ No code formatter plugin is configured — match the existing code style by hand
 
 All dependencies are declared in `gradle/libs.versions.toml` and accessed via `libs.*` aliases.
 
-Min SDK: 31, Target SDK: 35, JDK: 17. AGP 9.2 / Gradle 9.6 / Kotlin 2.2 (requires Android Studio Panda 4+).
+Min SDK: 31, Target SDK: 35, JDK: 17. AGP 9.4 / Gradle 9.6 / Kotlin 2.2 (requires Android Studio Panda 4+).
 
 ### AGP 9 Build Constraints
 
@@ -59,12 +59,14 @@ Material3 `DatePicker` operates in UTC epoch millis: every conversion in `MainSc
 Widgets use `PreferencesGlanceStateDefinition`. `WidgetUpdateHelper` calls `loadData()` → `updateAppWidgetState()` → `widget.update()`. Inside `provideGlance()`, call `loadDataAndPersistState()` once, then read `currentState<Preferences>()` reactively — never capture static data in `provideContent{}`. `DateChangedReceiver` triggers a refresh at midnight.
 
 ### Widget Layout
-`BaseRateWidget` uses `SizeMode.Exact` so `LocalSize.current` returns actual size on resize. All widgets: `minResizeWidth=54dp`, `minResizeHeight=54dp`.
+A single `RateWidget` / `RateWidgetReceiver` (the former Small/Medium/Large widgets were merged; their receivers are gone). It uses `SizeMode.Exact` so `LocalSize.current` returns the actual size on resize; `minResizeWidth=54dp`, `minResizeHeight=54dp`.
+
+Layout is chosen by the pure function `chooseLayout()` in `WidgetLayout.kt`: currencies always go in **a single column**, one per row (no multi-column grids — a deliberate product decision), each either `ROW` (`USD  81.50 → 81.85`) or `STACKED` (code above value). It shows as many of the configured currencies as fit vertically, in the user's order, and silently hides the rest — but with several currencies the value font never drops below 15sp (fewer, larger rows win over more tiny ones; 13sp is only for a lone currency in a tiny widget); ties are broken by room for tomorrow's rate, then font size. Loose `ROW` lists cap their row height and stay centered rather than spreading to the edges. Glance can't measure text, so fit is estimated from per-sp text metrics (scaled by the system font scale) — tune the constants there, not in the composables. Room for tomorrow is scored whether or not tomorrow's rates exist, so the layout stays put when they're published.
 
 ### Settings & Localization
 - **Theme** (system/light/dark): DataStore, read as Flow
 - **Language** (system/EN/RU): SharedPreferences (read synchronously in `attachBaseContext` via `LocaleHelper`), also mirrored to DataStore. Language changes require Activity recreation.
-- **Widget preferences**: DataStore, per-widget currency selection via `WidgetConfigActivity`
+- **Widget preferences**: DataStore, per-widget currency selection (up to `MAX_WIDGET_CURRENCIES` = 4) via `WidgetConfigActivity`. Removed in `RateWidget.onDelete`; `WidgetUpdateHelper` also prunes keys of widget ids no longer bound.
 
 ### XML Parsing
 CBRF returns Windows-1251 encoded XML. Two custom pull parsers handle this: `CbrfXmlParser` (daily rates) and `CurrencyValParser` (currency metadata). Retrofit uses `ScalarsConverterFactory` to get raw `ResponseBody`.

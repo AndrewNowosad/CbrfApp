@@ -3,9 +3,6 @@ package ru.cbrf.rates.widget.config
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.os.Bundle
-import ru.cbrf.rates.widget.LargeRateWidgetReceiver
-import ru.cbrf.rates.widget.MediumRateWidgetReceiver
-import ru.cbrf.rates.widget.SmallRateWidgetReceiver
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -52,15 +49,7 @@ class WidgetConfigActivity : ComponentActivity() {
             return
         }
 
-        val providerClass = AppWidgetManager.getInstance(this)
-            .getAppWidgetInfo(effectiveId)?.provider?.className ?: ""
-        val sizeHint = when (providerClass) {
-            SmallRateWidgetReceiver::class.java.name -> "SMALL"
-            MediumRateWidgetReceiver::class.java.name -> "MEDIUM"
-            LargeRateWidgetReceiver::class.java.name -> "LARGE"
-            else -> null
-        }
-        viewModel.init(effectiveId, sizeHint)
+        viewModel.init(effectiveId)
 
         // Default result = CANCELED
 

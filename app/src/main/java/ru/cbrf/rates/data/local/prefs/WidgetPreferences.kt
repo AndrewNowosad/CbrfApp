@@ -22,7 +22,6 @@ class WidgetPreferences @Inject constructor(
     private val store = context.widgetDataStore
 
     private fun currencyKey(appWidgetId: Int) = stringPreferencesKey("widget_${appWidgetId}_currencies")
-    private fun sizeKey(appWidgetId: Int) = stringPreferencesKey("widget_${appWidgetId}_size")
 
     fun getCurrencies(appWidgetId: Int): Flow<List<String>> = store.data.map { prefs ->
         prefs[currencyKey(appWidgetId)]
@@ -40,16 +39,26 @@ class WidgetPreferences @Inject constructor(
         }
     }
 
-    suspend fun getSize(appWidgetId: Int): String? = store.data.map { it[sizeKey(appWidgetId)] }.first()
-
-    suspend fun setSize(appWidgetId: Int, size: String) {
-        store.edit { it[sizeKey(appWidgetId)] = size }
+    suspend fun removeWidget(appWidgetId: Int) {
+        store.edit { prefs -> prefs.remove(currencyKey(appWidgetId)) }
     }
 
-    suspend fun removeWidget(appWidgetId: Int) {
+    /**
+     * Drops every per-widget key whose widget id is not in [activeIds] — settings of widgets
+     * deleted without an onDelete callback (e.g. when their provider was removed from the app).
+     */
+    suspend fun retainWidgets(activeIds: Set<Int>) {
         store.edit { prefs ->
-            prefs.remove(currencyKey(appWidgetId))
-            prefs.remove(sizeKey(appWidgetId))
+            prefs.asMap().keys
+                .filter { key ->
+                    val id = WIDGET_KEY.matchEntire(key.name)?.groupValues?.get(1)?.toIntOrNull()
+                    id != null && id !in activeIds
+                }
+                .forEach { prefs.remove(it) }
         }
+    }
+
+    private companion object {
+        val WIDGET_KEY = Regex("""widget_(\d+)_.+""")
     }
 }

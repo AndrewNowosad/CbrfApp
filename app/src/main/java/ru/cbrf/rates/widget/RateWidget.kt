@@ -6,18 +6,19 @@ import android.content.Intent
 import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
+import androidx.glance.GlanceComposable
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.LocalContext
+import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.CircularProgressIndicator
 import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
@@ -33,6 +34,7 @@ import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.state.GlanceStateDefinition
@@ -43,12 +45,12 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import android.util.Log
 import ru.cbrf.rates.BuildConfig
+import ru.cbrf.rates.R
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import ru.cbrf.rates.data.local.prefs.WidgetBgColorMode
 import ru.cbrf.rates.domain.model.CurrencyRateUiModel
-import ru.cbrf.rates.domain.repository.RateRepository
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
@@ -59,69 +61,17 @@ import ru.cbrf.rates.widget.config.WidgetConfigActivity
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-/** Sizes used by the header row. Subclasses may override [headerConfig] to return responsive values. */
-data class HeaderConfig(
-    val headerSize: TextUnit,
-    val iconSize: TextUnit,
-    val padding: Dp
-)
-
-abstract class BaseRateWidget : GlanceAppWidget() {
+/**
+ * The single home screen widget: up to [MAX_WIDGET_CURRENCIES] currencies laid out by
+ * [chooseLayout] to fit the current size; currencies that don't fit are hidden, last first.
+ */
+class RateWidget : GlanceAppWidget() {
 
     override val sizeMode = SizeMode.Exact
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
 
-    /** Maximum number of currencies to load and display. */
-    abstract val maxCurrencies: Int
-
-    /**
-     * Returns sizes for the header row and outer padding.
-     * Override in subclasses that need responsive sizing (e.g. SmallRateWidget).
-     */
-    @androidx.glance.GlanceComposable
-    @Composable
-    protected open fun headerConfig(): HeaderConfig =
-        HeaderConfig(headerSize = 11.sp, iconSize = 16.sp, padding = 8.dp)
-
-    /**
-     * Renders the currency list area when [displayData] has at least one currency.
-     * Called inside a [Column] that already contains the header row.
-     */
-    @androidx.glance.GlanceComposable
-    @Composable
-    protected abstract fun CurrencyContent(
-        displayData: WidgetDisplayData,
-        contentColor: Color,
-        secondaryColor: Color,
-        mainIntent: Intent
-    )
-
-    /**
-     * Renders the empty state shown when no currencies are configured.
-     * Override to provide widget-specific empty state (e.g. icon-only for Small).
-     */
-    @androidx.glance.GlanceComposable
-    @Composable
-    protected open fun EmptyState(
-        secondaryColor: Color,
-        configIntent: Intent,
-        headerConfig: HeaderConfig
-    ) {
-        Box(
-            modifier = GlanceModifier
-                .fillMaxSize()
-                .clickable(actionStartActivity(configIntent)),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                "Tap ⚙ to configure",
-                style = TextStyle(fontSize = 11.sp, color = ColorProvider(secondaryColor))
-            )
-        }
-    }
-
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val data = loadDataAndPersistState(context, id, maxCurrencies)
+        val data = loadDataAndPersistState(context, id)
         val configIntent = Intent(context, WidgetConfigActivity::class.java).apply {
             putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, data?.appWidgetId ?: 0)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -132,8 +82,9 @@ abstract class BaseRateWidget : GlanceAppWidget() {
         provideContent {
             val prefs = currentState<Preferences>()
             val displayData = prefs.readWidgetData() ?: data ?: return@provideContent
-            val isDark = (LocalContext.current.resources.configuration.uiMode
-                    and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+            val configuration = LocalContext.current.resources.configuration
+            val isDark = (configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                    Configuration.UI_MODE_NIGHT_YES
             val bgBase = when (displayData.bgColorMode) {
                 WidgetBgColorMode.LIGHT -> Color.White
                 WidgetBgColorMode.DARK -> Color(0xFF1C1B1F)
@@ -148,7 +99,9 @@ abstract class BaseRateWidget : GlanceAppWidget() {
             val contentColor = if (isDarkBg) Color(0xFFE1E1E1) else Color(0xFF212121)
             val secondaryColor = if (isDarkBg) Color(0xFF9E9E9E) else Color(0xFF757575)
 
-            val hc = headerConfig()
+            val size = LocalSize.current
+            val fontScale = configuration.fontScale
+            val hc = headerConfig(size.width.value, size.height.value)
 
             Box(
                 modifier = GlanceModifier
@@ -156,7 +109,7 @@ abstract class BaseRateWidget : GlanceAppWidget() {
                     .appWidgetBackground()
                     .background(bgColor)
                     .cornerRadius(displayData.cornerRadius.dp)
-                    .padding(hc.padding)
+                    .padding(hc.paddingDp.dp)
             ) {
                 Column(modifier = GlanceModifier.fillMaxSize()) {
                     Row(
@@ -165,30 +118,40 @@ abstract class BaseRateWidget : GlanceAppWidget() {
                     ) {
                         Text(
                             text = displayData.displayDate,
-                            style = TextStyle(fontSize = hc.headerSize, color = ColorProvider(secondaryColor)),
-                            modifier = GlanceModifier.defaultWeight()
+                            style = TextStyle(fontSize = hc.headerSizeSp.sp, color = ColorProvider(secondaryColor)),
+                            modifier = GlanceModifier.defaultWeight(),
+                            maxLines = 1
                         )
                         if (prefs[WidgetStateKeys.REFRESHING] == true) {
                             CircularProgressIndicator(
-                                modifier = GlanceModifier.size(hc.iconSize.value.dp),
+                                modifier = GlanceModifier.size(hc.iconSizeSp.dp),
                                 color = ColorProvider(secondaryColor)
                             )
                         } else {
                             Text(
                                 text = "↻",
-                                style = TextStyle(fontSize = hc.iconSize, color = ColorProvider(secondaryColor)),
+                                style = TextStyle(fontSize = hc.iconSizeSp.sp, color = ColorProvider(secondaryColor)),
                                 modifier = GlanceModifier.clickable(actionRunCallback<WidgetRefreshCallback>())
                             )
                         }
                         Text(
                             text = " ⚙",
-                            style = TextStyle(fontSize = hc.iconSize, color = ColorProvider(secondaryColor)),
+                            style = TextStyle(fontSize = hc.iconSizeSp.sp, color = ColorProvider(secondaryColor)),
                             modifier = GlanceModifier.clickable(actionStartActivity(configIntent))
                         )
                     }
 
                     if (displayData.currencies.isNotEmpty()) {
-                        CurrencyContent(displayData, contentColor, secondaryColor, mainIntent)
+                        val layout = chooseLayout(
+                            currencyCount = displayData.currencies.size,
+                            contentWidthDp = size.width.value - 2 * hc.paddingDp,
+                            contentHeightDp = size.height.value - 2 * hc.paddingDp - hc.heightDp(fontScale),
+                            valueChars = displayData.currencies.maxOf {
+                                it.todayValue.formatRate(displayData.decimalPlaces).length
+                            },
+                            fontScale = fontScale
+                        )
+                        CurrencyList(displayData, layout, contentColor, secondaryColor, mainIntent)
                     } else {
                         EmptyState(secondaryColor, configIntent, hc)
                     }
@@ -197,7 +160,14 @@ abstract class BaseRateWidget : GlanceAppWidget() {
         }
     }
 
-    internal suspend fun loadData(context: Context, glanceId: GlanceId, maxCurrencies: Int): WidgetDisplayData? {
+    override suspend fun onDelete(context: Context, glanceId: GlanceId) {
+        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
+        EntryPointAccessors.fromApplication(context, WidgetEntryPoint::class.java)
+            .widgetPreferences()
+            .removeWidget(appWidgetId)
+    }
+
+    internal suspend fun loadData(context: Context, glanceId: GlanceId): WidgetDisplayData? {
         val ep = EntryPointAccessors.fromApplication(context, WidgetEntryPoint::class.java)
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
         if (BuildConfig.DEBUG) Log.d("CbrfWidget", "loadData START appWidgetId=$appWidgetId glanceId=$glanceId")
@@ -211,7 +181,7 @@ abstract class BaseRateWidget : GlanceAppWidget() {
                 val today = LocalDate.now()
 
                 val (currencies, decimalPlaces, invertColors, bgAlpha, cornerRadius, bgColorMode) = coroutineScope {
-                    val c = async { widgetPrefs.getCurrenciesOnce(appWidgetId).take(maxCurrencies) }
+                    val c = async { widgetPrefs.getCurrenciesOnce(appWidgetId).take(MAX_WIDGET_CURRENCIES) }
                     val d = async { appPrefs.decimalPlaces.first() }
                     val i = async { appPrefs.invertColors.first() }
                     val a = async { appPrefs.widgetBgAlpha.first() }
@@ -267,8 +237,8 @@ abstract class BaseRateWidget : GlanceAppWidget() {
         }
     }
 
-    protected suspend fun loadDataAndPersistState(context: Context, glanceId: GlanceId, maxCurrencies: Int): WidgetDisplayData? {
-        val data = loadData(context, glanceId, maxCurrencies) ?: return null
+    private suspend fun loadDataAndPersistState(context: Context, glanceId: GlanceId): WidgetDisplayData? {
+        val data = loadData(context, glanceId) ?: return null
         updateAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId) { prefs ->
             prefs.toMutablePreferences().also { it.writeWidgetData(data) }
         }
@@ -276,47 +246,120 @@ abstract class BaseRateWidget : GlanceAppWidget() {
     }
 }
 
-@androidx.glance.GlanceComposable
-@androidx.compose.runtime.Composable
-fun WidgetCurrencyRow(
-    rate: CurrencyRateUiModel,
-    decimalPlaces: Int,
-    invertColors: Boolean,
-    contentColor: Color = Color(0xFF212121),
-    secondaryColor: Color = Color(0xFF757575),
-    verticalPadding: androidx.compose.ui.unit.Dp = 5.dp
-) {
-    val valueColor = trendColor(rate.trend, invertColors) ?: contentColor
+class RateWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget = RateWidget()
+}
 
-    Row(
-        modifier = GlanceModifier.fillMaxWidth().padding(vertical = verticalPadding),
-        verticalAlignment = Alignment.CenterVertically
+@GlanceComposable
+@Composable
+private fun EmptyState(secondaryColor: Color, configIntent: Intent, hc: HeaderConfig) {
+    Box(
+        modifier = GlanceModifier
+            .fillMaxSize()
+            .clickable(actionStartActivity(configIntent)),
+        contentAlignment = Alignment.Center
     ) {
         Text(
-            text = "${rate.flagEmoji} ${rate.charCode}",
-            style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium,
-                color = ColorProvider(contentColor)),
-            modifier = GlanceModifier.defaultWeight()
-        )
-        Text(
-            text = rate.todayValue.formatRate(decimalPlaces),
+            text = if (hc.compact) {
+                "⚙"
+            } else {
+                LocaleHelper.localized(LocalContext.current).getString(R.string.widget_empty_hint)
+            },
             style = TextStyle(
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Bold,
-                color = ColorProvider(valueColor)
+                fontSize = if (hc.compact) hc.iconSizeSp.sp else 11.sp,
+                color = ColorProvider(secondaryColor)
             )
         )
-        if (rate.tomorrowValue != null) {
-            val tomorrowColor = trendColor(rate.tomorrowTrend, invertColors) ?: secondaryColor
-            Text(
-                text = "→ ${rate.tomorrowValue.formatRate(decimalPlaces)}",
-                style = TextStyle(
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = ColorProvider(tomorrowColor)
+    }
+}
+
+/** The first [WidgetLayout.count] currencies in one column, one per row. */
+@GlanceComposable
+@Composable
+private fun CurrencyList(
+    displayData: WidgetDisplayData,
+    layout: WidgetLayout,
+    contentColor: Color,
+    secondaryColor: Color,
+    mainIntent: Intent
+) {
+    Column(
+        modifier = GlanceModifier
+            .fillMaxSize()
+            .clickable(actionStartActivity(mainIntent)),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        displayData.currencies.take(layout.count).forEach { rate ->
+            Box(
+                modifier = GlanceModifier.fillMaxWidth().then(
+                    layout.rowHeightDp?.let { GlanceModifier.height(it.dp) } ?: GlanceModifier.defaultWeight()
                 ),
-                modifier = GlanceModifier.padding(start = 6.dp)
-            )
+                contentAlignment = when (layout.style) {
+                    CellStyle.ROW -> Alignment.CenterStart
+                    CellStyle.STACKED -> Alignment.Center
+                }
+            ) {
+                CurrencyCell(rate, layout, displayData, contentColor, secondaryColor)
+            }
+        }
+    }
+}
+
+@GlanceComposable
+@Composable
+private fun CurrencyCell(
+    rate: CurrencyRateUiModel,
+    layout: WidgetLayout,
+    displayData: WidgetDisplayData,
+    contentColor: Color,
+    secondaryColor: Color
+) {
+    val decimals = displayData.decimalPlaces
+    val codeText = if (layout.showFlag) "${rate.flagEmoji} ${rate.charCode}" else rate.charCode
+    val codeStyle = TextStyle(
+        fontSize = layout.codeSizeSp.sp,
+        fontWeight = FontWeight.Medium,
+        color = ColorProvider(contentColor)
+    )
+    val valueStyle = TextStyle(
+        fontSize = layout.valueSizeSp.sp,
+        fontWeight = FontWeight.Bold,
+        color = ColorProvider(trendColor(rate.trend, displayData.invertColors) ?: contentColor)
+    )
+    val tomorrow = rate.tomorrowValue?.takeIf { layout.showTomorrow }
+    val tomorrowStyle = valueStyle.copy(
+        color = ColorProvider(trendColor(rate.tomorrowTrend, displayData.invertColors) ?: secondaryColor)
+    )
+
+    when (layout.style) {
+        CellStyle.ROW -> Row(
+            modifier = GlanceModifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(codeText, style = codeStyle, modifier = GlanceModifier.defaultWeight(), maxLines = 1)
+            Text(rate.todayValue.formatRate(decimals), style = valueStyle, maxLines = 1)
+            if (tomorrow != null) {
+                Text(
+                    "→ ${tomorrow.formatRate(decimals)}",
+                    style = tomorrowStyle,
+                    modifier = GlanceModifier.padding(start = 6.dp),
+                    maxLines = 1
+                )
+            }
+        }
+        CellStyle.STACKED -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(codeText, style = codeStyle, maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(rate.todayValue.formatRate(decimals), style = valueStyle, maxLines = 1)
+                if (tomorrow != null) {
+                    Text(
+                        "→ ${tomorrow.formatRate(decimals)}",
+                        style = tomorrowStyle,
+                        modifier = GlanceModifier.padding(start = 4.dp),
+                        maxLines = 1
+                    )
+                }
+            }
         }
     }
 }

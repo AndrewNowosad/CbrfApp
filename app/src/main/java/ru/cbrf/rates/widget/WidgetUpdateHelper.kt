@@ -1,6 +1,9 @@
 package ru.cbrf.rates.widget
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
+import dagger.hilt.android.EntryPointAccessors
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
@@ -8,20 +11,16 @@ import androidx.glance.state.PreferencesGlanceStateDefinition
 object WidgetUpdateHelper {
 
     suspend fun requestUpdate(context: Context) {
-        updateWidgetType(context, SmallRateWidget(), 1)
-        updateWidgetType(context, MediumRateWidget(), 2)
-        updateWidgetType(context, LargeRateWidget(), 4)
-    }
+        val activeIds = AppWidgetManager.getInstance(context)
+            .getAppWidgetIds(ComponentName(context, RateWidgetReceiver::class.java))
+        EntryPointAccessors.fromApplication(context, WidgetEntryPoint::class.java)
+            .widgetPreferences()
+            .retainWidgets(activeIds.toSet())
 
-    private suspend fun updateWidgetType(
-        context: Context,
-        widget: BaseRateWidget,
-        maxCurrencies: Int
-    ) {
-        val manager = GlanceAppWidgetManager(context)
-        val glanceIds = manager.getGlanceIds(widget.javaClass)
+        val widget = RateWidget()
+        val glanceIds = GlanceAppWidgetManager(context).getGlanceIds(RateWidget::class.java)
         for (glanceId in glanceIds) {
-            val data = widget.loadData(context, glanceId, maxCurrencies) ?: continue
+            val data = widget.loadData(context, glanceId) ?: continue
             updateAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId) { prefs ->
                 prefs.toMutablePreferences().also {
                     it.writeWidgetData(data)

@@ -14,6 +14,7 @@ import ru.cbrf.rates.data.local.prefs.WidgetPreferences
 import ru.cbrf.rates.domain.model.CurrencyMeta
 import ru.cbrf.rates.domain.usecase.GetRatesForDisplayUseCase
 import ru.cbrf.rates.domain.usecase.RefreshTodayRatesUseCase
+import ru.cbrf.rates.widget.MAX_WIDGET_CURRENCIES
 import ru.cbrf.rates.widget.WidgetUpdateHelper
 import java.time.LocalDate
 import javax.inject.Inject
@@ -31,7 +32,7 @@ data class CurrencyItem(
 data class WidgetConfigUiState(
     val items: List<CurrencyItem> = emptyList(),
     val selectedCodes: List<String> = emptyList(),
-    val maxCurrencies: Int = 1,
+    val maxCurrencies: Int = MAX_WIDGET_CURRENCIES,
     val searchQuery: String = "",
     val isLoading: Boolean = true
 )
@@ -49,22 +50,13 @@ class WidgetConfigViewModel @Inject constructor(
 
     private var appWidgetId: Int = -1
 
-    fun init(appWidgetId: Int, sizeHint: String? = null) {
+    fun init(appWidgetId: Int) {
         if (this.appWidgetId == appWidgetId) return
         this.appWidgetId = appWidgetId
-        Log.d("CbrfWidget", "init appWidgetId=$appWidgetId sizeHint=$sizeHint")
+        Log.d("CbrfWidget", "init appWidgetId=$appWidgetId")
 
         viewModelScope.launch {
-            val savedCurrencies = widgetPrefs.getCurrenciesOnce(appWidgetId)
-            val sizeName = widgetPrefs.getSize(appWidgetId) ?: sizeHint
-            if (sizeHint != null && widgetPrefs.getSize(appWidgetId) == null) {
-                widgetPrefs.setSize(appWidgetId, sizeHint)
-            }
-            val maxCurrencies = when (sizeName) {
-                "MEDIUM" -> 2
-                "LARGE" -> 4
-                else -> 1
-            }
+            val savedCurrencies = widgetPrefs.getCurrenciesOnce(appWidgetId).take(MAX_WIDGET_CURRENCIES)
 
             // Use effective date (handles weekends/holidays — may differ from today)
             val effectiveDate = refreshRates(force = false).getOrNull() ?: LocalDate.now()
@@ -81,23 +73,10 @@ class WidgetConfigViewModel @Inject constructor(
 
             _state.value = WidgetConfigUiState(
                 items = allItems,
-                selectedCodes = savedCurrencies.toMutableList(),
-                maxCurrencies = maxCurrencies,
+                selectedCodes = savedCurrencies,
                 isLoading = false
             )
         }
-    }
-
-    fun setSize(sizeName: String) {
-        viewModelScope.launch { widgetPrefs.setSize(appWidgetId, sizeName) }
-        val max = when (sizeName) {
-            "MEDIUM" -> 2
-            "LARGE" -> 4
-            else -> 1
-        }
-        val trimmed = _state.value.selectedCodes.take(max)
-        _state.value = _state.value.copy(maxCurrencies = max, selectedCodes = trimmed)
-        updateItemsSelection(trimmed)
     }
 
     fun toggleCurrency(charCode: String) {

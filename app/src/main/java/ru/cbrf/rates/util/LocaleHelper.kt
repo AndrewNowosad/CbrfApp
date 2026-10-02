@@ -7,14 +7,19 @@ import java.util.Locale
 
 object LocaleHelper {
     fun wrap(base: Context): Context {
-        val locale = selectedLocaleOrNull(base)
-        if (locale != null) {
-            Locale.setDefault(locale)
-            val config = Configuration(base.resources.configuration)
-            config.setLocale(locale)
-            return base.createConfigurationContext(config)
-        }
-        return base
+        selectedLocaleOrNull(base)?.let { Locale.setDefault(it) }
+        return localized(base)
+    }
+
+    /**
+     * [context] with resources in the app-selected language, without touching the default locale.
+     * For contexts the app doesn't own (e.g. Glance widgets).
+     */
+    fun localized(context: Context): Context {
+        val locale = selectedLocaleOrNull(context) ?: return context
+        val config = Configuration(context.resources.configuration)
+        config.setLocale(locale)
+        return context.createConfigurationContext(config)
     }
 
     /**

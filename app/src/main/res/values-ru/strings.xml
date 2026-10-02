@@ -41,16 +41,15 @@
     <string name="settings_widget_bg_alpha">Непрозрачность подложки</string>
     <string name="settings_widget_corner_radius">Радиус скругления</string>
 
-    <string name="widget_small_label">Курс (Малый)</string>
-    <string name="widget_small_description">Показывает курс 1 валюты</string>
-    <string name="widget_medium_label">Курс (Средний)</string>
-    <string name="widget_medium_description">Показывает курс до 2 валют</string>
-    <string name="widget_large_label">Курс (Большой)</string>
-    <string name="widget_large_description">Показывает курс до 4 валют</string>
+    <string name="widget_label">Курсы валют</string>
+    <string name="widget_description">До 4 курсов валют, раскладка подстраивается под размер виджета</string>
+    <string name="widget_empty_hint">Нажмите ⚙ для настройки</string>
 
     <string name="widget_config_title">Настройка виджета</string>
     <string name="widget_config_search">Поиск валюты…</string>
     <string name="widget_config_max_hint">Выберите до %d валют</string>
+    <string name="widget_config_order_hint">Если все не помещаются в виджет, показываются первые по списку</string>
+    <string name="widget_config_selected">Выбрано (%1$d/%2$d)</string>
     <string name="widget_config_save">Сохранить</string>
     <string name="widget_config_cancel">Отмена</string>
 </resources>

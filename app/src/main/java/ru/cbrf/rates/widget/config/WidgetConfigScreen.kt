@@ -68,13 +68,20 @@ fun WidgetConfigScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            Text(
+                text = stringResource(R.string.widget_config_order_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
 
             Spacer(Modifier.height(8.dp))
 
             // Selected currencies with reorder controls
             if (state.selectedCodes.isNotEmpty()) {
                 Text(
-                    text = "Selected (${state.selectedCodes.size}/${state.maxCurrencies})",
+                    text = stringResource(
+                        R.string.widget_config_selected, state.selectedCodes.size, state.maxCurrencies
+                    ),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary
                 )

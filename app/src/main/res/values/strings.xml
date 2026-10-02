@@ -45,17 +45,16 @@
     <string name="settings_widget_corner_radius">Corner radius</string>
 
     <!-- Widgets -->
-    <string name="widget_small_label">Rate (Small)</string>
-    <string name="widget_small_description">Shows 1 currency rate</string>
-    <string name="widget_medium_label">Rate (Medium)</string>
-    <string name="widget_medium_description">Shows up to 2 currency rates</string>
-    <string name="widget_large_label">Rate (Large)</string>
-    <string name="widget_large_description">Shows up to 4 currency rates</string>
+    <string name="widget_label">Exchange rates</string>
+    <string name="widget_description">Up to 4 currency rates, arranged to fit the widget size</string>
+    <string name="widget_empty_hint">Tap ⚙ to configure</string>
 
     <!-- Widget config -->
     <string name="widget_config_title">Configure widget</string>
     <string name="widget_config_search">Search currency…</string>
     <string name="widget_config_max_hint">Select up to %d currencies</string>
+    <string name="widget_config_order_hint">If the widget is too small for all of them, the first ones in the list are shown</string>
+    <string name="widget_config_selected">Selected (%1$d/%2$d)</string>
     <string name="widget_config_save">Save</string>
     <string name="widget_config_cancel">Cancel</string>
 </resources>
