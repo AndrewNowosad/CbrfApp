@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="simple_widget_key_shadow_radius" format="float" type="dimen">2</item>
+    <item name="simple_widget_key_shadow_dy" format="float" type="dimen">1</item>
+    <item name="simple_widget_ambient_shadow_radius" format="float" type="dimen">5</item>
+</resources>

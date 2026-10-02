@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SimpleRateWidget: white text straight on the wallpaper, styled after the launcher's
+         At a Glance date line. Matched on a Pixel 9 Pro (Android 16): same cap height, and the
+         .Flex styles (Google Sans Flex 600, rounded) match its width and stroke; where that family
+         is missing, Google Sans 600, falling back to sans-serif off Pixel -->
+    <dimen name="simple_widget_text_size">17sp</dimen>
+
+    <style name="SimpleWidgetText">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_gravity">center_vertical</item>
+        <item name="android:paddingHorizontal">2dp</item>
+        <item name="android:fontFamily">google-sans</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:textSize">@dimen/simple_widget_text_size</item>
+        <item name="android:textColor">#FFFFFFFF</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <!-- Two stacked copies of the text make a launcher-style double shadow: a soft ambient
+         one and a tight key one that reads as an outline -->
+    <style name="SimpleWidgetText.Ambient">
+        <item name="android:shadowColor">#33000000</item>
+        <item name="android:shadowRadius">@dimen/simple_widget_ambient_shadow_radius</item>
+    </style>
+
+    <style name="SimpleWidgetText.Key">
+        <item name="android:shadowColor">#66000000</item>
+        <item name="android:shadowRadius">@dimen/simple_widget_key_shadow_radius</item>
+        <item name="android:shadowDy">@dimen/simple_widget_key_shadow_dy</item>
+    </style>
+
+    <!-- Used when the system has this family: see SimpleRateWidget.rowLayout -->
+    <style name="SimpleWidgetText.Ambient.Flex">
+        <item name="android:fontFamily">variable-title-medium-emphasized</item>
+    </style>
+
+    <style name="SimpleWidgetText.Key.Flex">
+        <item name="android:fontFamily">variable-title-medium-emphasized</item>
+    </style>
+</resources>

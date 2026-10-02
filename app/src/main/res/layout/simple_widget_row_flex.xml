@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- simple_widget_row with the Google Sans Flex styles -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <TextView
+        android:id="@+id/simple_row_ambient"
+        style="@style/SimpleWidgetText.Ambient.Flex" />
+
+    <TextView
+        android:id="@+id/simple_row_key"
+        style="@style/SimpleWidgetText.Key.Flex" />
+</FrameLayout>

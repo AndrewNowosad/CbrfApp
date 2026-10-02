@@ -10,24 +10,34 @@ import androidx.glance.state.PreferencesGlanceStateDefinition
 
 object WidgetUpdateHelper {
 
+    /** Every widget type with the receiver that hosts it. */
+    private val widgets = listOf(
+        RateWidget() to RateWidgetReceiver::class.java,
+        SimpleRateWidget() to SimpleRateWidgetReceiver::class.java
+    )
+
     suspend fun requestUpdate(context: Context) {
-        val activeIds = AppWidgetManager.getInstance(context)
-            .getAppWidgetIds(ComponentName(context, RateWidgetReceiver::class.java))
+        val appWidgetManager = AppWidgetManager.getInstance(context)
+        // Ids of all widget types: pruning with one type's ids would wipe the others' settings
+        val activeIds = widgets.flatMap { (_, receiver) ->
+            appWidgetManager.getAppWidgetIds(ComponentName(context, receiver)).toList()
+        }
         EntryPointAccessors.fromApplication(context, WidgetEntryPoint::class.java)
             .widgetPreferences()
             .retainWidgets(activeIds.toSet())
 
-        val widget = RateWidget()
-        val glanceIds = GlanceAppWidgetManager(context).getGlanceIds(RateWidget::class.java)
-        for (glanceId in glanceIds) {
-            val data = widget.loadData(context, glanceId) ?: continue
-            updateAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId) { prefs ->
-                prefs.toMutablePreferences().also {
-                    it.writeWidgetData(data)
-                    it.remove(WidgetStateKeys.REFRESHING)
+        val glanceManager = GlanceAppWidgetManager(context)
+        for ((widget, _) in widgets) {
+            for (glanceId in glanceManager.getGlanceIds(widget.javaClass)) {
+                val data = loadWidgetData(context, glanceId) ?: continue
+                updateAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId) { prefs ->
+                    prefs.toMutablePreferences().also {
+                        it.writeWidgetData(data)
+                        it.remove(WidgetStateKeys.REFRESHING)
+                    }
                 }
+                widget.update(context, glanceId)
             }
-            widget.update(context, glanceId)
         }
     }
 }

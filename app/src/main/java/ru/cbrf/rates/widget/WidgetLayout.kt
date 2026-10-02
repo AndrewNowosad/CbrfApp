@@ -143,3 +143,18 @@ private fun fitStacked(
     }
     return null
 }
+
+// SimpleRateWidget: one text line per currency at a fixed pitch, from the top
+internal const val SIMPLE_ROW_GAP_DP = 4f
+internal const val SIMPLE_PADDING_DP = 8f
+/** Plus the row TextView's 2dp: lines up the first glyph with At a Glance on Pixel Launcher. */
+internal const val SIMPLE_PADDING_START_DP = 3f
+
+/** Height of one SimpleRateWidget row for a text size of [textSizeDp] (font scale applied). */
+internal fun simpleRowHeightDp(textSizeDp: Float): Float = textSizeDp * LINE_HEIGHT
+
+/** How many SimpleRateWidget rows fit entirely in [contentHeightDp]; at least one. */
+internal fun simpleRowCount(currencyCount: Int, contentHeightDp: Float, rowHeightDp: Float): Int {
+    val fit = ((contentHeightDp + SIMPLE_ROW_GAP_DP) / (rowHeightDp + SIMPLE_ROW_GAP_DP)).toInt()
+    return fit.coerceIn(1, currencyCount.coerceAtMost(MAX_WIDGET_CURRENCIES).coerceAtLeast(1))
+}

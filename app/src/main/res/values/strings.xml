@@ -48,6 +48,9 @@
     <string name="widget_label">Exchange rates</string>
     <string name="widget_description">Up to 4 currency rates, arranged to fit the widget size</string>
     <string name="widget_empty_hint">Tap ⚙ to configure</string>
+    <string name="simple_widget_label">Simple</string>
+    <string name="simple_widget_description">Up to 4 rates as plain text right on the wallpaper</string>
+    <string name="simple_widget_empty_hint">Tap to choose currencies</string>
 
     <!-- Widget config -->
     <string name="widget_config_title">Configure widget</string>

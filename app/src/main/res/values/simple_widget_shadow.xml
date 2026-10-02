@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SimpleRateWidget text shadows. TextView takes shadow sizes in raw px, so they are
+         given per density: key 1dp (dy 0.5dp), ambient 2.5dp -->
+    <item name="simple_widget_key_shadow_radius" format="float" type="dimen">1</item>
+    <item name="simple_widget_key_shadow_dy" format="float" type="dimen">0.5</item>
+    <item name="simple_widget_ambient_shadow_radius" format="float" type="dimen">2.5</item>
+</resources>

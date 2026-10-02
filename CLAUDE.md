@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This App Does
 
-CbrfApp displays daily foreign exchange rates from the Central Bank of Russia (CBRF). It fetches public XML feeds (no API key), caches rates in Room, and shows them in a Compose UI and a Glance home screen widget (up to 4 currencies, laid out to fit its size; default 3×2).
+CbrfApp displays daily foreign exchange rates from the Central Bank of Russia (CBRF). It fetches public XML feeds (no API key), caches rates in Room, and shows them in a Compose UI and two Glance home screen widgets: `RateWidget` (up to 4 currencies, laid out to fit its size; default 3×2) and `SimpleRateWidget` (plain text on the wallpaper; default 5×2).
 
 ## Build Commands
 
@@ -63,10 +63,14 @@ A single `RateWidget` / `RateWidgetReceiver` (the former Small/Medium/Large widg
 
 Layout is chosen by the pure function `chooseLayout()` in `WidgetLayout.kt`: currencies always go in **a single column**, one per row (no multi-column grids — a deliberate product decision), each either `ROW` (`USD  81.50 → 81.85`) or `STACKED` (code above value). It shows as many of the configured currencies as fit vertically, in the user's order, and silently hides the rest — but with several currencies the value font never drops below 15sp (fewer, larger rows win over more tiny ones; 13sp is only for a lone currency in a tiny widget); ties are broken by room for tomorrow's rate, then font size. Loose `ROW` lists cap their row height and stay centered rather than spreading to the edges. Glance can't measure text, so fit is estimated from per-sp text metrics (scaled by the system font scale) — tune the constants there, not in the composables. Room for tomorrow is scored whether or not tomorrow's rates exist, so the layout stays put when they're published.
 
+`SimpleRateWidget` / `SimpleRateWidgetReceiver` is a second, background-less widget styled after the launcher's At a Glance line: one `🇺🇸 USD 81.50 → 81.85` line per currency (today → tomorrow once published; en space after the code, arrow at 75% size), no trend colors, no header or buttons, top-left aligned at a fixed pitch; `simpleRowCount()` hides lines that don't fit entirely. If any `today → tomorrow` line is wider than the widget, every line shows only the most recent rate — measured exactly with a `Paint` in the row's typeface (`rowFont`), since the launcher renders with the same system fonts. Glance `Text` has no shadow, so each line is an XML row (`simple_widget_row.xml`) embedded via `AndroidRemoteViews`; the double shadow is two stacked TextViews. `android:shadowRadius`/`shadowDy` take raw px, hence the per-density `simple_widget_shadow.xml` values. Size, weight, shadows and left inset were matched against Pixel Launcher's At a Glance on a Pixel 9 Pro: 17sp, Google Sans Flex 600 (`variable-title-medium-emphasized`, picked at runtime only if the system has it — `simple_widget_row_flex.xml`), otherwise `google-sans` 600 (sans-serif off Pixel). The root is an outer `Box` with `appWidgetBackground().cornerRadius(0.dp)`: the launcher clips widgets to rounded corners unless the `android:id/background` view clips to its own outline, and this only works on the outermost view — on the `clickable` Column (which Glance wraps) the top-left glyphs still got clipped. Default 5×2: on a 4-column grid the launcher ignores `targetCellWidth` and falls back to `minWidth` (deliberately wider than the grid, so it's capped to full width).
+
+Both widgets share `loadWidgetData()` (`WidgetDataLoader.kt`) and the Glance state format; `WidgetUpdateHelper` updates every type listed in `widgets` — a new widget type must be added there, or its settings get pruned as orphaned.
+
 ### Settings & Localization
 - **Theme** (system/light/dark): DataStore, read as Flow
 - **Language** (system/EN/RU): SharedPreferences (read synchronously in `attachBaseContext` via `LocaleHelper`), also mirrored to DataStore. Language changes require Activity recreation.
-- **Widget preferences**: DataStore, per-widget currency selection (up to `MAX_WIDGET_CURRENCIES` = 4) via `WidgetConfigActivity`. Removed in `RateWidget.onDelete`; `WidgetUpdateHelper` also prunes keys of widget ids no longer bound.
+- **Widget preferences**: DataStore, per-widget currency selection (up to `MAX_WIDGET_CURRENCIES` = 4) via `WidgetConfigActivity`. Removed in each widget's `onDelete`; `WidgetUpdateHelper` also prunes keys of widget ids no longer bound.
 
 ### XML Parsing
 CBRF returns Windows-1251 encoded XML. Two custom pull parsers handle this: `CbrfXmlParser` (daily rates) and `CurrencyValParser` (currency metadata). Retrofit uses `ScalarsConverterFactory` to get raw `ResponseBody`.

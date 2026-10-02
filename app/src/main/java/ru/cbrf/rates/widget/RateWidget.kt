@@ -17,7 +17,6 @@ import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.CircularProgressIndicator
-import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionRunCallback
@@ -25,7 +24,6 @@ import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.background
 import androidx.glance.currentState
 import androidx.glance.layout.Alignment
@@ -43,23 +41,13 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
-import android.util.Log
-import ru.cbrf.rates.BuildConfig
 import ru.cbrf.rates.R
-import dagger.hilt.android.EntryPointAccessors
-import kotlinx.coroutines.TimeoutCancellationException
-import kotlinx.coroutines.async
 import ru.cbrf.rates.data.local.prefs.WidgetBgColorMode
 import ru.cbrf.rates.domain.model.CurrencyRateUiModel
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeout
 import ru.cbrf.rates.presentation.MainActivity
 import ru.cbrf.rates.presentation.theme.trendColor
 import ru.cbrf.rates.util.LocaleHelper
 import ru.cbrf.rates.widget.config.WidgetConfigActivity
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 
 /**
  * The single home screen widget: up to [MAX_WIDGET_CURRENCIES] currencies laid out by
@@ -71,7 +59,7 @@ class RateWidget : GlanceAppWidget() {
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val data = loadDataAndPersistState(context, id)
+        val data = loadAndPersistWidgetData(context, id)
         val configIntent = Intent(context, WidgetConfigActivity::class.java).apply {
             putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, data?.appWidgetId ?: 0)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -160,90 +148,8 @@ class RateWidget : GlanceAppWidget() {
         }
     }
 
-    override suspend fun onDelete(context: Context, glanceId: GlanceId) {
-        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
-        EntryPointAccessors.fromApplication(context, WidgetEntryPoint::class.java)
-            .widgetPreferences()
-            .removeWidget(appWidgetId)
-    }
-
-    internal suspend fun loadData(context: Context, glanceId: GlanceId): WidgetDisplayData? {
-        val ep = EntryPointAccessors.fromApplication(context, WidgetEntryPoint::class.java)
-        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
-        if (BuildConfig.DEBUG) Log.d("CbrfWidget", "loadData START appWidgetId=$appWidgetId glanceId=$glanceId")
-
-        return try {
-            withTimeout(30_000L) {
-                val widgetPrefs = ep.widgetPreferences()
-                val appPrefs = ep.appPreferences()
-                val getRates = ep.getRatesForDisplay()
-                val repository = ep.rateRepository()
-                val today = LocalDate.now()
-
-                val (currencies, decimalPlaces, invertColors, bgAlpha, cornerRadius, bgColorMode) = coroutineScope {
-                    val c = async { widgetPrefs.getCurrenciesOnce(appWidgetId).take(MAX_WIDGET_CURRENCIES) }
-                    val d = async { appPrefs.decimalPlaces.first() }
-                    val i = async { appPrefs.invertColors.first() }
-                    val a = async { appPrefs.widgetBgAlpha.first() }
-                    val r = async { appPrefs.widgetCornerRadius.first() }
-                    val m = async { appPrefs.widgetBgColorMode.first() }
-                    PrefsSnapshot(c.await(), d.await(), i.await(), a.await(), r.await(), m.await())
-                }
-                if (BuildConfig.DEBUG) Log.d("CbrfWidget", "loadData currencies=$currencies bgAlpha=$bgAlpha")
-
-                // Find effective date; if DB is empty, fetch from network first
-                var effectiveDate = repository.getLatestAvailableDate(today) ?: run {
-                    ep.refreshTodayRates()(force = false)
-                    repository.getLatestAvailableDate(today) ?: today
-                }
-
-                val rates = if (currencies.isEmpty()) {
-                    emptyList()
-                } else {
-                    var result = getRates(effectiveDate, today)
-                        .filter { it.charCode in currencies }
-                        .sortedBy { currencies.indexOf(it.charCode).takeIf { i -> i >= 0 } ?: Int.MAX_VALUE }
-
-                    if (result.isEmpty()) {
-                        // Data missing for selected currencies — fetch and retry
-                        ep.refreshTodayRates()(force = false)
-                        effectiveDate = repository.getLatestAvailableDate(today) ?: today
-                        result = getRates(effectiveDate, today)
-                            .filter { it.charCode in currencies }
-                            .sortedBy { currencies.indexOf(it.charCode).takeIf { i -> i >= 0 } ?: Int.MAX_VALUE }
-                    }
-                    result
-                }
-
-                // Same base format as MainScreen ("dd MMM yyyy") + weekday, in the app language
-                val locale = LocaleHelper.selectedLocale(context)
-                val dateStr = effectiveDate.format(DateTimeFormatter.ofPattern("dd MMM yyyy, EEE", locale))
-                if (BuildConfig.DEBUG) Log.d("CbrfWidget", "loadData END effectiveDate=$effectiveDate rates=${rates.size}")
-
-                WidgetDisplayData(
-                    appWidgetId = appWidgetId,
-                    currencies = rates,
-                    displayDate = dateStr,
-                    decimalPlaces = decimalPlaces,
-                    invertColors = invertColors,
-                    bgAlpha = bgAlpha,
-                    cornerRadius = cornerRadius,
-                    bgColorMode = bgColorMode
-                )
-            }
-        } catch (e: TimeoutCancellationException) {
-            Log.w("CbrfWidget", "loadData timed out after 30 s for appWidgetId=$appWidgetId")
-            null
-        }
-    }
-
-    private suspend fun loadDataAndPersistState(context: Context, glanceId: GlanceId): WidgetDisplayData? {
-        val data = loadData(context, glanceId) ?: return null
-        updateAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId) { prefs ->
-            prefs.toMutablePreferences().also { it.writeWidgetData(data) }
-        }
-        return data
-    }
+    override suspend fun onDelete(context: Context, glanceId: GlanceId) =
+        removeWidgetPreferences(context, glanceId)
 }
 
 class RateWidgetReceiver : GlanceAppWidgetReceiver() {

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 5×2 by default; on a 4-column grid the launcher falls back to
+     minWidth, which is wider than that grid and gets capped to its full width -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="360dp"
+    android:minHeight="110dp"
+    android:targetCellWidth="5"
+    android:targetCellHeight="2"
+    android:minResizeWidth="54dp"
+    android:minResizeHeight="40dp"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="0"
+    android:initialLayout="@layout/glance_default_loading_layout"
+    android:previewLayout="@layout/preview_simple_rate_widget"
+    android:configure="ru.cbrf.rates.widget.config.WidgetConfigActivity"
+    android:description="@string/simple_widget_description"
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable" />

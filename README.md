@@ -12,9 +12,11 @@ Android app that shows daily foreign exchange rates from the [Central Bank of th
 - Date picker and horizontal swipe for historical rate lookup
 - Pull-to-refresh
 
-**Home screen widget** (Jetpack Glance)
+**Home screen widgets** (Jetpack Glance)
 
 One resizable widget (3×2 by default) showing up to 4 currencies. The layout adapts to the size — a single large rate or a one-column list — and when not all currencies fit, the first ones in the configured order are shown. Each widget instance is individually configurable (currency selection, ordering) and auto-refreshes in the background.
+
+A second, *Simple* widget (5×2 by default) shows the same currencies as plain white text right on the wallpaper, styled after the launcher's At a Glance line: `🇺🇸 USD 81.50 → 81.85` per line (today → tomorrow once tomorrow's rates are published; only the latest rate when the widget is too narrow); lines that don't fit are hidden.
 
 **Settings**
 - Update interval: 1 h / 3 h / 6 h / 12 h / 24 h
