@@ -137,6 +137,7 @@ class RateWidget : GlanceAppWidget() {
                             valueChars = displayData.currencies.maxOf {
                                 it.todayValue.formatRate(displayData.decimalPlaces).length
                             },
+                            codeChars = displayData.currencies.maxOf { it.codeLabel.length },
                             fontScale = fontScale
                         )
                         CurrencyList(displayData, layout, contentColor, secondaryColor, mainIntent)
@@ -221,7 +222,7 @@ private fun CurrencyCell(
     secondaryColor: Color
 ) {
     val decimals = displayData.decimalPlaces
-    val codeText = if (layout.showFlag) "${rate.flagEmoji} ${rate.charCode}" else rate.charCode
+    val codeText = if (layout.showFlag) "${rate.flagEmoji} ${rate.codeLabel}" else rate.codeLabel
     val codeStyle = TextStyle(
         fontSize = layout.codeSizeSp.sp,
         fontWeight = FontWeight.Medium,

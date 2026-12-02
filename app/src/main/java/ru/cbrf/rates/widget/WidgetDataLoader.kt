@@ -13,6 +13,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
 import ru.cbrf.rates.BuildConfig
+import ru.cbrf.rates.domain.model.quoted
 import ru.cbrf.rates.util.LocaleHelper
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -31,14 +32,15 @@ internal suspend fun loadWidgetData(context: Context, glanceId: GlanceId): Widge
             val repository = ep.rateRepository()
             val today = LocalDate.now()
 
-            val (currencies, decimalPlaces, invertColors, bgAlpha, cornerRadius, bgColorMode) = coroutineScope {
+            val (currencies, decimalPlaces, invertColors, perNominal, bgAlpha, cornerRadius, bgColorMode) = coroutineScope {
                 val c = async { widgetPrefs.getCurrenciesOnce(appWidgetId).take(MAX_WIDGET_CURRENCIES) }
                 val d = async { appPrefs.decimalPlaces.first() }
                 val i = async { appPrefs.invertColors.first() }
+                val n = async { appPrefs.ratePerNominal.first() }
                 val a = async { appPrefs.widgetBgAlpha.first() }
                 val r = async { appPrefs.widgetCornerRadius.first() }
                 val m = async { appPrefs.widgetBgColorMode.first() }
-                PrefsSnapshot(c.await(), d.await(), i.await(), a.await(), r.await(), m.await())
+                PrefsSnapshot(c.await(), d.await(), i.await(), n.await(), a.await(), r.await(), m.await())
             }
             if (BuildConfig.DEBUG) Log.d("CbrfWidget", "loadData currencies=$currencies bgAlpha=$bgAlpha")
 
@@ -63,7 +65,7 @@ internal suspend fun loadWidgetData(context: Context, glanceId: GlanceId): Widge
                         .filter { it.charCode in currencies }
                         .sortedBy { currencies.indexOf(it.charCode).takeIf { i -> i >= 0 } ?: Int.MAX_VALUE }
                 }
-                result
+                result.quoted(perNominal)
             }
 
             // Same base format as MainScreen ("dd MMM yyyy") + weekday, in the app language

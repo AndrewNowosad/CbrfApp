@@ -74,6 +74,7 @@ private const val ROW_MAX_SPREAD = 2f // a ROW cell grows up to this many times 
  * doesn't jump when they appear in the afternoon.
  *
  * @param valueChars length of the longest formatted rate, e.g. 6 for "107.83"
+ * @param codeChars length of the longest currency label, e.g. 3 for "USD", 9 for "10000 IDR"
  * @param fontScale system font scale — sp sizes are multiplied by it
  */
 internal fun chooseLayout(
@@ -81,17 +82,18 @@ internal fun chooseLayout(
     contentWidthDp: Float,
     contentHeightDp: Float,
     valueChars: Int,
+    codeChars: Int = 3,
     fontScale: Float = 1f
 ): WidgetLayout {
     for (count in currencyCount.coerceAtMost(MAX_WIDGET_CURRENCIES) downTo 1) {
         val cellH = contentHeightDp / count
         val minValueSp = if (count > 1) LIST_MIN_VALUE_SP else 0f
         val best = listOfNotNull(
-            fitRow(contentWidthDp, cellH, valueChars, fontScale, minValueSp)?.let { row ->
+            fitRow(contentWidthDp, cellH, valueChars, codeChars, fontScale, minValueSp)?.let { row ->
                 val maxH = rowContentHeight(row.valueSizeSp, row.codeSizeSp, fontScale) * ROW_MAX_SPREAD
                 row.copy(rowHeightDp = maxH.takeIf { it < cellH })
             },
-            fitStacked(contentWidthDp, cellH, valueChars, fontScale, minValueSp)
+            fitStacked(contentWidthDp, cellH, valueChars, codeChars, fontScale, minValueSp)
         )
             .map { it.copy(count = count) }
             .maxWithOrNull(
@@ -108,13 +110,13 @@ internal fun chooseLayout(
 }
 
 private fun fitRow(
-    cellW: Float, cellH: Float, valueChars: Int, fontScale: Float, minValueSp: Float
+    cellW: Float, cellH: Float, valueChars: Int, codeChars: Int, fontScale: Float, minValueSp: Float
 ): WidgetLayout? {
     for ((value, code) in ROW_TIERS.filter { it.first >= minValueSp }) {
         val v = value * fontScale
         val c = code * fontScale
         if (rowContentHeight(value, code, fontScale) > cellH) continue
-        val base = 3 * c * LETTER_WIDTH + ROW_GAP_DP + valueChars * v * DIGIT_WIDTH
+        val base = codeChars * c * LETTER_WIDTH + ROW_GAP_DP + valueChars * v * DIGIT_WIDTH
         if (base > cellW) continue
         val tomorrow = ROW_GAP_DP + (valueChars + 2) * v * DIGIT_WIDTH // "→ 81.85"
         val showTomorrow = base + tomorrow <= cellW
@@ -128,17 +130,17 @@ private fun rowContentHeight(valueSp: Float, codeSp: Float, fontScale: Float): F
     maxOf(valueSp, codeSp) * fontScale * LINE_HEIGHT + 2 * ROW_VPAD_DP
 
 private fun fitStacked(
-    cellW: Float, cellH: Float, valueChars: Int, fontScale: Float, minValueSp: Float
+    cellW: Float, cellH: Float, valueChars: Int, codeChars: Int, fontScale: Float, minValueSp: Float
 ): WidgetLayout? {
     for ((value, code) in STACKED_TIERS.filter { it.first >= minValueSp }) {
         val v = value * fontScale
         val c = code * fontScale
         if ((v + c) * LINE_HEIGHT > cellH) continue
         val valueW = valueChars * v * DIGIT_WIDTH
-        if (maxOf(valueW, 3 * c * LETTER_WIDTH) > cellW) continue
+        if (maxOf(valueW, codeChars * c * LETTER_WIDTH) > cellW) continue
         // Tomorrow goes inline after today's value: "81.50 → 81.85"
         val showTomorrow = valueW + (valueChars + 3) * v * DIGIT_WIDTH <= cellW
-        val showFlag = (3 * LETTER_WIDTH + FLAG_WIDTH) * c <= cellW
+        val showFlag = (codeChars * LETTER_WIDTH + FLAG_WIDTH) * c <= cellW
         return WidgetLayout(0, CellStyle.STACKED, code, value, showFlag, showTomorrow)
     }
     return null

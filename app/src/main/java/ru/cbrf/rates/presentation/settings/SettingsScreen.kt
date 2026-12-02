@@ -141,18 +141,23 @@ fun SettingsScreen(
             HorizontalDivider()
             Spacer(Modifier.height(16.dp))
 
+            // Rate per CBR nominal
+            SwitchRow(
+                title = stringResource(R.string.settings_rate_per_nominal),
+                description = stringResource(R.string.settings_rate_per_nominal_desc),
+                checked = state.ratePerNominal,
+                onCheckedChange = viewModel::setRatePerNominal
+            )
+
+            Spacer(Modifier.height(16.dp))
+
             // Invert colors
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.settings_color_inversion), style = MaterialTheme.typography.bodyLarge)
-                    Text(stringResource(R.string.settings_color_inversion_desc), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Switch(checked = state.invertColors, onCheckedChange = viewModel::setInvertColors)
-            }
+            SwitchRow(
+                title = stringResource(R.string.settings_color_inversion),
+                description = stringResource(R.string.settings_color_inversion_desc),
+                checked = state.invertColors,
+                onCheckedChange = viewModel::setInvertColors
+            )
 
             Spacer(Modifier.height(16.dp))
             HorizontalDivider()
@@ -224,6 +229,26 @@ private fun SectionLabel(text: String) {
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(bottom = 4.dp)
     )
+}
+
+@Composable
+private fun SwitchRow(
+    title: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(description, style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

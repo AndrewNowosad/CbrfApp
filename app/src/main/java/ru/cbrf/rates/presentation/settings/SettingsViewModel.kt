@@ -27,6 +27,7 @@ data class SettingsUiState(
     val updateInterval: UpdateInterval = UpdateInterval.H1,
     val decimalPlaces: Int = 4,
     val invertColors: Boolean = false,
+    val ratePerNominal: Boolean = false,
     val widgetBgAlpha: Float = 0.85f,
     val widgetCornerRadius: Float = 16f,
     val widgetBgColorMode: WidgetBgColorMode = WidgetBgColorMode.AUTO
@@ -55,9 +56,11 @@ class SettingsViewModel @Inject constructor(
         },
         combine(prefs.invertColors, prefs.widgetBgAlpha, prefs.widgetCornerRadius, prefs.widgetBgColorMode) { invert, alpha, radius, colorMode ->
             WidgetPrefs(invert, alpha, radius, colorMode)
-        }
-    ) { base, widgetPrefs ->
+        },
+        prefs.ratePerNominal
+    ) { base, widgetPrefs, perNominal ->
         base.copy(
+            ratePerNominal = perNominal,
             invertColors = widgetPrefs.invertColors,
             widgetBgAlpha = widgetPrefs.widgetBgAlpha,
             widgetCornerRadius = widgetPrefs.widgetCornerRadius,
@@ -80,6 +83,11 @@ class SettingsViewModel @Inject constructor(
 
     fun setInvertColors(invert: Boolean) = viewModelScope.launch(exceptionHandler) {
         prefs.setInvertColors(invert)
+        updateAllWidgets()
+    }
+
+    fun setRatePerNominal(perNominal: Boolean) = viewModelScope.launch(exceptionHandler) {
+        prefs.setRatePerNominal(perNominal)
         updateAllWidgets()
     }
 

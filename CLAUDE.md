@@ -78,6 +78,9 @@ CBRF returns Windows-1251 encoded XML. Two custom pull parsers handle this: `Cbr
 ### Trend Colors
 `GetRatesForDisplayUseCase` computes up/down trends by comparing to the previous available date's rates. Green = up, Red = down (invertible in settings for color-blind users). Tomorrow's rate color is relative to today. The color mapping lives in one shared helper — `trendColor()` in `presentation/theme/TrendColor.kt`, used by the Compose UI and all widgets; don't reintroduce inline hex colors.
 
+### Rate per CBR Nominal
+CBR quotes some currencies per a nominal (`Nominal`: 100 JPY, 10000 IDR…), stored as `RateEntry.nominal`. `GetRatesForDisplayUseCase` always returns values per one unit plus `nominal`; the opt-in setting `ratePerNominal` (off by default) is applied in presentation via `List<CurrencyRateUiModel>.quoted()` — in `MainViewModel` and `loadWidgetData()` — which rescales today/tomorrow/previous together (trends unchanged) and sets `perNominal`. Show the currency as `codeLabel` (`10000 IDR`, and `1 USD` too — in this mode every row carries the multiplier, for consistency), never bare `charCode`; `chooseLayout()` takes its length as `codeChars`.
+
 ### Tomorrow's Rates
 CBR publishes next-day rates in advance; every refresh opportunistically caches them. `tomorrowValue` is populated when the displayed date is the *effective* current date — today, or the latest published date before it when today's rates aren't out yet (weekends/holidays). Comparing against `LocalDate.now()` alone is a known trap: on such days the rates shown (and the widget date) belong to the effective date, while the main screen header keeps the selected date.
 

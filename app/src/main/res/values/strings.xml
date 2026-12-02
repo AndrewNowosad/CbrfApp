@@ -26,6 +26,8 @@
     <string name="settings_decimal_places">Decimal places</string>
     <string name="settings_decimals_2">2 decimal places</string>
     <string name="settings_decimals_4">4 decimal places</string>
+    <string name="settings_rate_per_nominal">Rate per CBR nominal</string>
+    <string name="settings_rate_per_nominal_desc">Per 100 JPY, 10000 IDR, etc., as the Bank of Russia quotes them</string>
     <string name="settings_color_inversion">Invert colors</string>
     <string name="settings_color_inversion_desc">Green = decrease, red = increase</string>
     <string name="settings_language">Language</string>

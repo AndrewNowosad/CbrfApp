@@ -38,6 +38,7 @@ class AppPreferences @Inject constructor(
         private val KEY_INTERVAL = stringPreferencesKey("update_interval")
         private val KEY_DECIMALS = intPreferencesKey("decimal_places")
         private val KEY_INVERT_COLORS = booleanPreferencesKey("invert_colors")
+        private val KEY_PER_NOMINAL = booleanPreferencesKey("rate_per_nominal")
         private val KEY_WIDGET_BG_ALPHA = floatPreferencesKey("widget_bg_alpha")
         private val KEY_WIDGET_CORNER_RADIUS = floatPreferencesKey("widget_corner_radius")
         private val KEY_WIDGET_BG_COLOR_MODE = stringPreferencesKey("widget_bg_color_mode")
@@ -71,6 +72,11 @@ class AppPreferences @Inject constructor(
         prefs[KEY_INVERT_COLORS] ?: false
     }
 
+    /** Quote rates per CBR's nominal (`10000 IDR`) instead of per one unit. */
+    val ratePerNominal: Flow<Boolean> = store.data.map { prefs ->
+        prefs[KEY_PER_NOMINAL] ?: false
+    }
+
     val widgetBgAlpha: Flow<Float> = store.data.map { prefs ->
         prefs[KEY_WIDGET_BG_ALPHA] ?: 0.85f
     }
@@ -97,6 +103,7 @@ class AppPreferences @Inject constructor(
     suspend fun setUpdateInterval(interval: UpdateInterval) = store.edit { it[KEY_INTERVAL] = interval.name }
     suspend fun setDecimalPlaces(places: Int) = store.edit { it[KEY_DECIMALS] = places }
     suspend fun setInvertColors(invert: Boolean) = store.edit { it[KEY_INVERT_COLORS] = invert }
+    suspend fun setRatePerNominal(perNominal: Boolean) = store.edit { it[KEY_PER_NOMINAL] = perNominal }
     suspend fun setWidgetBgAlpha(alpha: Float) = store.edit { it[KEY_WIDGET_BG_ALPHA] = alpha }
     suspend fun setWidgetCornerRadius(radius: Float) = store.edit { it[KEY_WIDGET_CORNER_RADIUS] = radius }
     suspend fun setWidgetBgColorMode(mode: WidgetBgColorMode) = store.edit { it[KEY_WIDGET_BG_COLOR_MODE] = mode.name }

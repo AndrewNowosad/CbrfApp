@@ -23,6 +23,8 @@
     <string name="settings_decimal_places">Знаков после запятой</string>
     <string name="settings_decimals_2">2 знака</string>
     <string name="settings_decimals_4">4 знака</string>
+    <string name="settings_rate_per_nominal">Курс за номинал ЦБ</string>
+    <string name="settings_rate_per_nominal_desc">За 100 JPY, 10000 IDR и т. д., как котирует Банк России</string>
     <string name="settings_color_inversion">Инверсия цветов</string>
     <string name="settings_color_inversion_desc">Зелёный = падение, красный = рост</string>
     <string name="settings_language">Язык</string>

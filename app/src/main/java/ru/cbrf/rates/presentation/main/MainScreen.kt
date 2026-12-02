@@ -267,7 +267,7 @@ private fun RateRow(
         Text(text = rate.flagEmoji, fontSize = 20.sp)
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {
-            Text(text = rate.charCode, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            Text(text = rate.codeLabel, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
             Text(
                 text = displayName,
                 style = MaterialTheme.typography.bodySmall,

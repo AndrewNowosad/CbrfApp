@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import ru.cbrf.rates.data.local.prefs.AppPreferences
 import ru.cbrf.rates.domain.model.CurrencyRateUiModel
+import ru.cbrf.rates.domain.model.quoted
 import ru.cbrf.rates.domain.repository.RateRepository
 import ru.cbrf.rates.domain.usecase.GetRatesForDisplayUseCase
 import ru.cbrf.rates.domain.usecase.RefreshTodayRatesUseCase
@@ -63,21 +64,24 @@ class MainViewModel @Inject constructor(
         val isLoading: Boolean,
         val hasError: Boolean,
         val decimalPlaces: Int,
-        val invertColors: Boolean
+        val invertColors: Boolean,
+        val ratePerNominal: Boolean
     )
 
     val uiState: StateFlow<MainUiState> = combine(
         combine(_displayDate, _effectiveDate, _rates) { displayDate, effectiveDate, rates ->
             DateRates(displayDate, effectiveDate, rates)
         },
-        combine(_isLoading, _hasError, appPreferences.decimalPlaces, appPreferences.invertColors) { isLoading, hasError, decimalPlaces, invertColors ->
-            Prefs(isLoading, hasError, decimalPlaces, invertColors)
+        combine(
+            _isLoading, _hasError, appPreferences.decimalPlaces, appPreferences.invertColors, appPreferences.ratePerNominal
+        ) { isLoading, hasError, decimalPlaces, invertColors, ratePerNominal ->
+            Prefs(isLoading, hasError, decimalPlaces, invertColors, ratePerNominal)
         }
     ) { dateRates, prefs ->
         MainUiState(
             displayDate = dateRates.displayDate,
             effectiveDate = dateRates.effectiveDate,
-            rates = dateRates.rates,
+            rates = dateRates.rates.quoted(perNominal = prefs.ratePerNominal),
             isLoading = prefs.isLoading,
             hasError = prefs.hasError,
             decimalPlaces = prefs.decimalPlaces,

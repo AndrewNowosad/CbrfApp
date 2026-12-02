@@ -9,7 +9,8 @@ class GetRatesForDisplayUseCase @Inject constructor(
     private val repository: RateRepository
 ) {
     /**
-     * Returns UI models for the given display date.
+     * Returns UI models for the given display date, with rates per one unit of currency
+     * (see [ru.cbrf.rates.domain.model.quoted] for CBR's nominal).
      * Trend is computed by comparing displayDate against the previous available date.
      * tomorrowValue is populated if displayDate is the effective current date (today, or the
      * latest published date before it) and tomorrow rates are cached.
@@ -44,7 +45,8 @@ class GetRatesForDisplayUseCase @Inject constructor(
                 flagEmoji = entry.flagEmoji,
                 todayValue = entry.unitValue,
                 tomorrowValue = tomorrowRates[entry.charCode]?.unitValue,
-                previousValue = previousRates[entry.charCode]?.unitValue
+                previousValue = previousRates[entry.charCode]?.unitValue,
+                nominal = entry.nominal
             )
         }
     }

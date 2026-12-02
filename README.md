@@ -21,6 +21,7 @@ A second, *Simple* widget (5×2 by default) shows the same currencies as plain w
 **Settings**
 - Update interval: 1 h / 3 h / 6 h / 12 h / 24 h
 - Decimal places: 2 or 4
+- Rate per CBR nominal: e.g. `10000 IDR 48.12` instead of `IDR 0.00` (and `1 USD` alongside) (off by default)
 - Invert trend colors
 - Language: system / English / Russian
 - Theme: system / light / dark

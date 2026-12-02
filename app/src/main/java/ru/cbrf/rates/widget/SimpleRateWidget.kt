@@ -168,10 +168,10 @@ private val rowFont: RowFont by lazy {
 
 /**
  * `🇺🇸 USD 81.50 → 81.85`, or `🇺🇸 USD 81.85` without [withToday] or tomorrow's rate. An en space
- * sets the code apart from the rates.
+ * sets the code apart from the rates. Per CBR's nominal the code is prefixed with it: `🇮🇩 10000 IDR`.
  */
 private fun rowText(rate: CurrencyRateUiModel, decimals: Int, withToday: Boolean): CharSequence {
-    val text = SpannableStringBuilder("${rate.flagEmoji} ${rate.charCode}\u2002")
+    val text = SpannableStringBuilder("${rate.flagEmoji} ${rate.codeLabel}\u2002")
     val tomorrow = rate.tomorrowValue
     when {
         tomorrow == null -> text.append(rate.todayValue.formatRate(decimals))

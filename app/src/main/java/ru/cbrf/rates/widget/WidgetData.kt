@@ -26,6 +26,7 @@ internal data class PrefsSnapshot(
     val currencies: List<String>,
     val decimalPlaces: Int,
     val invertColors: Boolean,
+    val ratePerNominal: Boolean,
     val bgAlpha: Float,
     val cornerRadius: Float,
     val bgColorMode: WidgetBgColorMode
