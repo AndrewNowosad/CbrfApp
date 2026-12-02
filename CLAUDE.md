@@ -21,7 +21,7 @@ No code formatter plugin is configured — match the existing code style by hand
 
 All dependencies are declared in `gradle/libs.versions.toml` and accessed via `libs.*` aliases.
 
-Min SDK: 31, Target SDK: 35, JDK: 17. AGP 9.4 / Gradle 9.6 / Kotlin 2.2 (requires Android Studio Panda 4+).
+Min SDK: 31, Target SDK: 35, JDK: 17. AGP 9.5 / Gradle 9.6 / Kotlin 2.4 (requires Android Studio Rabbit 2 / 2026.2.2+).
 
 ### AGP 9 Build Constraints
 

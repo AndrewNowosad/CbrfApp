@@ -34,7 +34,7 @@ A second, *Simple* widget (5×2 by default) shows the same currencies as plain w
 | DI | Hilt 2.60 |
 | Data | Room 2.8, DataStore 1.1, Retrofit 2.11 + OkHttp 4.12, kotlinx.serialization |
 | Background | WorkManager 2.9 |
-| Language | Kotlin 2.2, Coroutines 1.8 |
+| Language | Kotlin 2.4, Coroutines 1.8 |
 
 ## Architecture
 
@@ -50,7 +50,7 @@ Dependency injection via Hilt with entry points for widgets and workers.
 
 ## Build
 
-**Requirements:** Android Studio Panda 4 (2025.3.4)+, JDK 17, min SDK 31, target SDK 35. Built with AGP 9.2 / Gradle 9.6.
+**Requirements:** Android Studio Rabbit 2 (2026.2.2)+, JDK 17, min SDK 31, target SDK 35. Built with AGP 9.5 / Gradle 9.6 / Kotlin 2.4.
 
 ```bash
 # debug
